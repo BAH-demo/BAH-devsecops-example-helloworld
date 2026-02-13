@@ -1,0 +1,125 @@
+name: Body of Evidence
+
+on:
+  pull_request:
+    branches: [master, main]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  generate-evidence:
+    name: Generate Body of Evidence
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          if [ -s evidence/requirements.txt ]; then
+            pip install -r evidence/requirements.txt
+          fi
+
+      - name: Fetch base branch
+        run: git fetch origin ${{ github.event.pull_request.base.ref }}
+
+      - name: Generate Body of Evidence
+        id: generate
+        run: |
+          python -m evidence.generator \
+            --base-ref origin/${{ github.event.pull_request.base.ref }} \
+            --repo-name "${{ github.repository }}" \
+            --output-dir ./evidence-output \
+            --format all
+
+      - name: Generate Markdown for PR Comment
+        id: markdown
+        run: |
+          python -m evidence.generator \
+            --base-ref origin/${{ github.event.pull_request.base.ref }} \
+            --repo-name "${{ github.repository }}" \
+            --format markdown > evidence-comment.md
+
+      - name: Validate CVE Allowlist
+        id: cve_check
+        run: |
+          python -m evidence.cve_allowlist.validator evidence/cve_allowlist/allowlist.json || true
+
+      - name: Run Automated Checks
+        id: auto_check
+        run: |
+          python -m evidence.generator \
+            --base-ref origin/${{ github.event.pull_request.base.ref }} \
+            --repo-name "${{ github.repository }}" \
+            --check-only && echo "check_result=PASS" >> "$GITHUB_OUTPUT" || echo "check_result=REVIEW_REQUIRED" >> "$GITHUB_OUTPUT"
+
+      - name: Post Evidence Report as PR Comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync('evidence-comment.md', 'utf8');
+            const maxLen = 65000;
+            const body = report.length > maxLen
+              ? report.substring(0, maxLen) + '\n\n*... report truncated due to GitHub comment size limits. See artifacts for full report.*'
+              : report;
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            const botComment = comments.find(c =>
+              c.user.type === 'Bot' && c.body.includes('Body of Evidence - Change Request Report')
+            );
+
+            if (botComment) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: botComment.id,
+                body: body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: body,
+              });
+            }
+
+      - name: Add cyber-review-ready label if checks pass
+        if: steps.auto_check.outputs.check_result == 'PASS'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            try {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                labels: ['cyber-review-ready'],
+              });
+            } catch (e) {
+              console.log('Could not add label:', e.message);
+            }
+
+      - name: Upload Evidence Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: body-of-evidence
+          path: evidence-output/
+          retention-days: 90

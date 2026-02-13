@@ -1,0 +1,19 @@
+{
+  "metadata": {
+    "description": "CVE Allowlist for known false positives and accepted risks",
+    "last_updated": "2026-02-13",
+    "schema_version": "1.0"
+  },
+  "entries": [
+    {
+      "cve_id": "CVE-2024-00000",
+      "justification": "Example entry - this CVE does not affect our deployment configuration. The vulnerable code path is not reachable in our usage.",
+      "reviewer": "Security Team Lead",
+      "approval_date": "2026-01-15",
+      "expiration_date": "2026-07-15",
+      "status": "APPROVED",
+      "affected_component": "example-library",
+      "mitigations": "Network-level controls prevent exploitation. WAF rules block relevant attack vectors."
+    }
+  ]
+}
