@@ -26,7 +26,10 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install -r evidence/requirements.txt
+        run: |
+          if [ -s evidence/requirements.txt ]; then
+            pip install -r evidence/requirements.txt
+          fi
 
       - name: Fetch base branch
         run: git fetch origin ${{ github.event.pull_request.base.ref }}
