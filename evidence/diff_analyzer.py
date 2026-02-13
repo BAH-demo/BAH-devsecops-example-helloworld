@@ -60,7 +60,7 @@ def parse_diff_stats(diff_text: str) -> list[dict]:
                     "additions": additions,
                     "deletions": deletions,
                 })
-            match = re.search(r"b/(.+)$", line)
+            match = re.search(r" b/(.+)$", line)
             current_file = match.group(1) if match else "unknown"
             additions = 0
             deletions = 0

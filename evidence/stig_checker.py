@@ -68,7 +68,7 @@ def check_stig_compliance(diff_text: str, file_contents: dict[str, str]) -> list
 
     for line in diff_text.split("\n"):
         if line.startswith("diff --git"):
-            match = re.search(r"b/(.+)$", line)
+            match = re.search(r" b/(.+)$", line)
             current_file = match.group(1) if match else "unknown"
         elif line.startswith("+") and not line.startswith("+++"):
             added_lines.append((current_file, line[1:]))
