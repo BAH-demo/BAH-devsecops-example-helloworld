@@ -73,8 +73,6 @@ def check_stig_compliance(diff_text: str, file_contents: dict[str, str]) -> list
         elif line.startswith("+") and not line.startswith("+++"):
             added_lines.append((current_file, line[1:]))
 
-    all_content = "\n".join(content for content in file_contents.values())
-
     for control_id, control in STIG_CONTROLS.items():
         relevant = False
         matches = []
