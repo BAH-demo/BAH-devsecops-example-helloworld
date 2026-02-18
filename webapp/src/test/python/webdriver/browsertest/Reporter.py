@@ -35,7 +35,7 @@ class Reporter():
         with open(self._resultsFile, "w") as f:
             f.write("Status,Test Name,Reference\n")
 
-    def recordResult(self, status, testName, reference = None):
+    def recordResult(self, status, testName, reference = "UNKNOWN"):
         with open(self._resultsFile, "a") as f:
             f.write(status)
             f.write(",")
